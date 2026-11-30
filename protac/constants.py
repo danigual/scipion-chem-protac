@@ -50,33 +50,6 @@ PROTAC_MODEL_PYTHON_DIC = {'name': 'protac-model-python', 'version': '2.7',
 # '<name>_gcc'.
 FRODOCK_BINARIES = ['frodockgrid', 'frodock', 'frodockcluster', 'frodockview']
 
-# ---------------------------- ProtPROTACTransplantWarhead ----------------------------
-# A: a source residue counts as "pocket" if it has an atom within this distance of the
-# warhead being transplanted.
-POCKET_CUTOFF = 6.0
-# A: ligand-protein contacts closer than this, in the target, are counted as clashes.
-CLASH_CUTOFF = 2.0
-# Minimum number of source pocket residues that must have an aligned equivalent in the
-# target for the pocket-restricted superposition to be considered reliable.
-MIN_POCKET_PAIRS = 10
-# One-letter codes for modified residues often stored as HETATM. pwchem's
-# MODIFIED_RESIDUES3TO1 uses lowercase codes that BLOSUM62 can't align.
-MODRES_TO_CANONICAL = {'PTR': 'Y', 'TPO': 'T', 'SEP': 'S', 'MSE': 'M'}
-
-# ---------------------------------- ProtPRosettaC ----------------------------------
-PROSETTAC_DIC = {'name': 'prosettac', 'version': 'latest', 'home': 'PROSETTAC_HOME'}
-
-# Env version of our own; bump it when the pinned packages below change.
-PROSETTAC_PYTHON_DIC = {'name': 'prosettac-python', 'version': '1.0',
-                        'home': 'PROSETTAC_PYTHON_HOME'}
-
-# Bare Python 2.7 for Rosetta's molfile_to_params.py, which only uses the standard
-# library. Kept apart from PROTAC-Model's env to avoid its 2016 RDKit pin.
-PROSETTAC_PYTHON2_DIC = {'name': 'prosettac-python2', 'version': '2.7',
-                         'home': 'PROSETTAC_PYTHON2_HOME'}
-
-# Installed by hand (academic license), like Rosetta.
-PATCHDOCK_DIC = {'name': 'patchdock', 'version': '1.0', 'home': 'PATCHDOCK_HOME'}
 
 # rosetta_scripts builds, in the order the shim looks for them. PRosettaC expects
 # .default. (a source build); prebuilt bundles ship .static., MPI builds .mpi.

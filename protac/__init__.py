@@ -29,9 +29,6 @@ class Plugin(pwchemPlugin):
     _fccHome = pwchemPlugin.getDefPath(FCC_DIC)
     _protacModelHome = pwchemPlugin.getDefPath(PROTAC_MODEL_DIC)
     _protacModelPythonHome = pwchemPlugin.getDefPath(PROTAC_MODEL_PYTHON_DIC)
-    _prosettaCHome = pwchemPlugin.getDefPath(PROSETTAC_DIC)
-    _prosettaCPythonHome = pwchemPlugin.getDefPath(PROSETTAC_PYTHON_DIC)
-    _prosettaCPython2Home = pwchemPlugin.getDefPath(PROSETTAC_PYTHON2_DIC)
 
     @classmethod
     def _defineVariables(cls):
@@ -43,14 +40,6 @@ class Plugin(pwchemPlugin):
         cls._defineEmVar(PROTAC_MODEL_DIC['home'], cls._protacModelHome)
         cls._defineEmVar(
             PROTAC_MODEL_PYTHON_DIC['home'], cls._protacModelPythonHome)
-        cls._defineEmVar(PROSETTAC_DIC['home'], cls._prosettaCHome)
-        cls._defineEmVar(
-            PROSETTAC_PYTHON_DIC['home'], cls._prosettaCPythonHome)
-        cls._defineEmVar(
-            PROSETTAC_PYTHON2_DIC['home'], cls._prosettaCPython2Home)
-
-        # PatchDock is optional and must be installed manually.
-        cls._defineVar(PATCHDOCK_DIC['home'], None)
 
     @classmethod
     def defineBinaries(cls, env):
@@ -62,9 +51,6 @@ class Plugin(pwchemPlugin):
         cls.addFCCPackage(env)
         cls.addProtacModelPackage(env)
         cls.addProtacModelPythonPackage(env)
-        cls.addProsettaCPackage(env)
-        cls.addProsettaCPythonPackage(env)
-        cls.addProsettaCPython2Package(env)
 
     # -------------------------------------------------------------------------
     # Package installers
@@ -166,32 +152,6 @@ class Plugin(pwchemPlugin):
             'conda install -y -c rdkit rdkit=2016.03.3',
             default=default)
 
-    @classmethod
-    def addProsettaCPackage(cls, env, default=True):
-        installer = InstallHelper(
-            PROSETTAC_DIC['name'],
-            packageHome=cls.getVar(PROSETTAC_DIC['home']),
-            packageVersion=PROSETTAC_DIC['version'])
-
-        installer.getCloneCommand(
-            'https://github.com/LondonLab/PRosettaC.git',
-            binaryFolderName=PROSETTAC_DIC['name'],
-            targeName=f"{PROSETTAC_DIC['name']}_cloned")
-
-        installer.addPackage(env, dependencies=['git'], default=default)
-
-    @classmethod
-    def addProsettaCPythonPackage(cls, env, default=True):
-        cls._addCondaEnvPackage(
-            env, PROSETTAC_PYTHON_DIC, '3.10',
-            'conda install -y -c conda-forge rdkit=2023.09.6 '
-            'numpy=1.26.4 scikit-learn=1.5.2',
-            default=default)
-
-    @classmethod
-    def addProsettaCPython2Package(cls, env, default=True):
-        cls._addCondaEnvPackage(
-            env, PROSETTAC_PYTHON2_DIC, '2.7', default=default)
 
     # -------------------------------------------------------------------------
     # Installation paths and environment
@@ -205,17 +165,6 @@ class Plugin(pwchemPlugin):
             raise FileNotFoundError(
                 f"{toolDic['home']} does not point to an existing "
                 f"{toolDic['name']} installation (got: {home}).")
-
-        return home
-
-    @classmethod
-    def _requirePatchdockHome(cls):
-        home = cls.getVar(PATCHDOCK_DIC['home'])
-
-        if home is None or not os.path.isdir(home):
-            raise FileNotFoundError(
-                f"{PATCHDOCK_DIC['home']} is not set. PatchDock must be "
-                "installed manually and requires its own registration.")
 
         return home
 
@@ -291,39 +240,6 @@ class Plugin(pwchemPlugin):
             f"No rosetta_scripts binary found in {binDir}.")
 
     @classmethod
-    def prepareRosettaScriptsShim(cls, targetDir):
-        realHome = RosettaPlugin.getVar(ROSETTA_DIC['home'])
-
-        cls._forceSymlink(
-            cls.requireRosettaScriptsBinary(),
-            os.path.join(
-                targetDir, 'main', 'source', 'bin',
-                'rosetta_scripts.default.linuxgccrelease'))
-
-        scripts = os.path.join('main', 'source', 'scripts')
-        database = os.path.join('main', 'database')
-
-        for relPath, candidates in (
-                (scripts, [scripts]),
-                (database, [database]),
-                ('tools', ['tools', os.path.join('main', 'tools')])):
-
-            sources = [
-                os.path.join(realHome, candidate)
-                for candidate in candidates
-                if os.path.isdir(os.path.join(realHome, candidate))
-            ]
-
-            if not sources:
-                raise FileNotFoundError(
-                    f"{relPath} not found under ROSETTA_HOME ({realHome}).")
-
-            cls._forceSymlink(
-                sources[0], os.path.join(targetDir, relPath))
-
-        return targetDir
-
-    @classmethod
     def requireObabelBinary(cls):
         obabelBin = pwchemPlugin.getEnvPath(
             pwchemConstants.OPENBABEL_DIC, innerPath='bin/obabel')
@@ -334,36 +250,6 @@ class Plugin(pwchemPlugin):
                 "OpenBabel environment installed?")
 
         return obabelBin
-
-    @classmethod
-    def preparePRosettaCBabelShim(cls, targetDir):
-        obabelBin = cls.requireObabelBinary()
-        os.makedirs(targetDir, exist_ok=True)
-
-        wrapperPath = os.path.join(targetDir, 'babel')
-        activate = pwchemPlugin.getEnvActivationCommand(
-            pwchemConstants.OPENBABEL_DIC)
-
-        script = (
-            '#!/usr/bin/env bash\n'
-            'set -e\n'
-            f'{activate}\n'
-            f'OBABEL="{os.path.abspath(obabelBin)}"\n'
-            'IN="$1"; OUT="$2"; shift 2 || true\n'
-            'if [ "$IN" = "$OUT" ]; then\n'
-            '  TMP="$(mktemp --suffix=".${OUT##*.}")"\n'
-            '  "$OBABEL" "$IN" -O "$TMP" "$@"\n'
-            '  mv "$TMP" "$OUT"\n'
-            'else\n'
-            '  "$OBABEL" "$IN" -O "$OUT" "$@"\n'
-            'fi\n'
-        )
-
-        with open(wrapperPath, 'w') as f:
-            f.write(script)
-
-        os.chmod(wrapperPath, 0o755)
-        return targetDir
 
     @classmethod
     def getProtacModelScript(cls, scriptName=''):
@@ -459,27 +345,6 @@ class Plugin(pwchemPlugin):
         return {
             name: os.path.abspath(path)
             for name, path in environ.items()
-        }
-
-    @classmethod
-    def getPRosettaCScript(cls, scriptName=''):
-        home = os.path.join(
-            cls._requireToolHome(PROSETTAC_DIC), PROSETTAC_DIC['name'])
-
-        return os.path.join(home, scriptName) if scriptName else home
-
-    @classmethod
-    def getPRosettaCEnviron(cls, rosettaHome, obDir):
-        python2Home = cls._requireToolHome(PROSETTAC_PYTHON2_DIC)
-
-        return {
-            'PATCHDOCK': cls._requirePatchdockHome(),
-            'OB': os.path.abspath(obDir),
-            'SCRIPTS_FOL': os.path.abspath(
-                cls.getPRosettaCScript()) + os.sep,
-            'ROSETTA_FOL': os.path.abspath(rosettaHome),
-            'PATH': os.environ.get('PATH', '') + os.pathsep
-                    + os.path.join(python2Home, 'bin'),
         }
 
     @classmethod
