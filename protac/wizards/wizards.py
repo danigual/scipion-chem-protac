@@ -30,7 +30,7 @@ from pwem.wizards import VariableWizard
 
 from pwchem.wizards import SelectElementWizard, SelectLigandWizard
 
-from protac.protocols import ProtPROTACModel, ProtPRosettaC
+from protac.protocols import ProtPROTACModel
 from protac.utils.molecules import ligandCentroid
 
 
@@ -64,8 +64,3 @@ for structParam, nameParam in (('inputReceptor', 'receptorLigandName'),
 LigandCentroidWizard().addTarget(protocol=ProtPROTACModel, targets=['siteCoords'],
                                  inputs=['inputReceptor', 'receptorLigandName'],
                                  outputs=['siteCoords'])
-
-SelectElementWizard().addTarget(protocol=ProtPRosettaC, targets=['e3ligaseLigand'],
-                                    inputs=['setE3Ligase'], outputs=['e3ligaseLigand'])
-SelectElementWizard().addTarget(protocol=ProtPRosettaC, targets=['targetLIgand'],
-                                    inputs=['setTargetLigand'], outputs=['targetLIgand'])
