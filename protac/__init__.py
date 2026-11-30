@@ -100,7 +100,10 @@ class Plugin(pwchemPlugin):
                 targetName=f"{dic['name']}_installed")
 
         installer.addCommand(
-            f"{activation} && rm -rf {home} && ln -s $CONDA_PREFIX {home}",
+            f"{activation} && "
+            f"mkdir -p {os.path.dirname(home)} && "
+            f"rm -rf {home} && "
+            f"ln -s $CONDA_PREFIX {home}",
             targetName=f"{dic['name']}_symlinked")
 
         installer.addPackage(env, dependencies=['conda'], default=default)
