@@ -99,11 +99,15 @@ class Plugin(pwchemPlugin):
                 f"{activation} && {installCmd}",
                 targetName=f"{dic['name']}_installed")
 
+        linkPath = home.rstrip(os.sep)
+        parentDir = os.path.dirname(linkPath)
+
         installer.addCommand(
             f"{activation} && "
-            f"mkdir -p {os.path.dirname(home)} && "
-            f"rm -rf {home} && "
-            f"ln -s $CONDA_PREFIX {home}",
+            f"mkdir -p '{parentDir}' && "
+            f"rm -rf '{linkPath}' && "
+            f"ln -s \"$CONDA_PREFIX\" '{linkPath}' && "
+            f"touch '{linkPath}/{dic['name']}_symlinked'",
             targetName=f"{dic['name']}_symlinked")
 
         installer.addPackage(env, dependencies=['conda'], default=default)
